@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Neural Audio Codec
-description: What determines the rate–distortion ceiling of scalar-quantized speech codecs? (M.Sc. thesis)
+description: Technical overview of EntroCodec, a causal speech codec with scalar quantization
 img: assets/img/projects/audio_cod/architecture.png
 importance: 2
 category: research
@@ -32,7 +32,9 @@ listening_samples:
     src: /assets/audio/audio_cod/reconstructed_aac.wav
 ---
 
-**EntroCodec** — a causal, streaming-capable neural speech codec built as the instrument for a controlled empirical study, not an attempt to beat state-of-the-art systems. M.Sc. thesis at TU Ilmenau, Faculty of Electrical Engineering and Information Technology — supervised by **Prof. Gerald Schuller** (TU Ilmenau), co-supervised by **Andreas Brendel** (Fraunhofer IIS, Erlangen).
+**EntroCodec** is a causal, streaming-capable neural speech codec, built to study what limits the quality of scalar-quantized codecs rather than to beat state-of-the-art systems.
+
+This page is a technical overview of the codec, with audio samples and a summary of the main results. It is a companion to the project report, which contains the full method, evidence and discussion. The code is on [GitHub](https://github.com/awais-de/audio_cod).
 
 ## Listen
 
@@ -73,12 +75,12 @@ Latent entropy sets the ceiling — not quantizer resolution:
 
 {% include figure.liquid path="assets/img/projects/audio_cod/entropy_quality_scatter.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Latent entropy against PESQ-WB and STOI for each training phase. The two phases that deliberately lower entropy (squares) score lowest on both metrics." %}
 
-- **Entropy and quality move together, in both directions**, across the training curriculum. The deliberate counter-experiment (Phase D-VAE: a KL term that directly penalizes latent entropy, with no change to the reconstruction loss) drops entropy from ~1.5 to 1.11 bits — and quality drops with it. That's the piece that turns correlation into evidence. A second, independent method (Phase D-Entropy: a soft penalty on the latent's symbol entropy, no VAE) lowers entropy further, to 1.02 bits, and costs more quality (PESQ 1.184, STOI 0.734).
+- **Entropy and quality move together, in both directions**, across the training curriculum. The deliberate counter-experiment (Phase D-VAE: a KL term that directly penalizes latent entropy, with no change to the reconstruction loss) drops entropy from ~1.5 to 1.11 bits — and quality drops with it. This tests the link directly instead of relying on a correlation across phases. A second, independent method (Phase D-Entropy: a soft penalty on the latent's symbol entropy, no VAE) lowers entropy further, to 1.02 bits, and costs more quality (PESQ 1.184, STOI 0.734).
 - **Adding quantization bits stops helping.** Sweeping Phase G's trained weights from 1-bit to 6-bit at inference (no retraining): 1→3-bit produces real gains, but 3→6-bit raises bitrate 2.5× (6.05 → 15.34 kbps) while STOI moves only 0.803 → 0.837.
 
 {% include figure.liquid path="assets/img/projects/audio_cod/rd_curve.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Rate-distortion sweep, 1-bit through 6-bit quantization, against EnCodec for reference." %}
 
-- **Causality isn't why a gap to EnCodec remains.** A non-causal version (bidirectional attention) trained through the full curriculum scores slightly lower than the causal model (PESQ 1.173 vs. 1.242), so the real-time constraint does not explain the 1.58-point PESQ gap. The paper's argument is that EnCodec's adversarial training produces a fundamentally different latent-shaping signal than any reconstruction-based loss used here can supply.
+- **Causality isn't why a gap to EnCodec remains.** A non-causal version (bidirectional attention) trained through the full curriculum scores slightly lower than the causal model (PESQ 1.173 vs. 1.242), so the real-time constraint does not explain the 1.58-point PESQ gap. A gap is expected, since EnCodec uses residual vector quantization and adversarial training, neither of which is replicated here.
 
 ## Results
 
@@ -90,9 +92,9 @@ Evaluated on LibriSpeech `test-clean` (40 speakers, 5-second clips, 16 kHz mono)
 | EnCodec 6.0 kbps (Meta)          | 6.0 kbps      | 2.823     | 0.940     |
 | **EntroCodec — Phase G (final)** | **6.05 kbps** | **1.242** | **0.803** |
 
-The contribution is the controlled evidence for _why_ scalar-quantization codecs hit their quality ceiling, not closing the gap to systems with structurally different architectures (EnCodec uses residual vector quantization and adversarial training, neither replicated here).
+The reference codecs are included for context. See the report for the full evaluation.
 
-## Known limitations — disclosed
+## Known limitations
 
 - An earlier version had a masking bug (`torch.triu`/`torch.tril`) that made the intended 200-frame attention window a no-op. The results on this page come from the corrected model.
 - No positional encoding — temporal order comes from causal convolutions and the causal attention mask only.
@@ -101,9 +103,3 @@ The contribution is the controlled evidence for _why_ scalar-quantization codecs
 ## Stack
 
 Python, PyTorch, torchaudio, causal transformers, scalar quantization + zlib entropy coding, PESQ, STOI, LibriSpeech.
-
-## Status
-
-The 20 CP research project is complete — project Exposé submitted, manuscript in preparation. The M.Sc. thesis (30 CP) extends it, testing whether the entropy-quality coupling generalizes to music, other latent widths, and vector quantization.
-
-**Code:** [github.com/awais-de/audio_cod](https://github.com/awais-de/audio_cod)
